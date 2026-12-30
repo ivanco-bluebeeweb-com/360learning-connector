@@ -1,6 +1,6 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.13.1",
+  "sdk_version": "6.21.0",
   "app_id": "360learning-connector",
   "version": "0.1.0",
   "name": "360Learning",
@@ -13,7 +13,7 @@
   ],
   "tools": [
     {
-      "name": "connect_threesixty_learning",
+      "name": "connect_360learning_connector",
       "description": "Connect 360Learning account via credentials.",
       "action_type": "write",
       "chain_callable": true,
@@ -25,18 +25,18 @@
         "properties": {
           "label": {
             "default": "",
-            "description": "Friendly connection label, e.g. Acme 360Learning.",
+            "description": "Friendly connection label, e.g. Primary 360Learning.",
             "title": "Label",
             "type": "string"
           },
           "api_key": {
-            "description": "Marketing API Key or Bearer Token.",
+            "description": "LMS API Key / Access Token",
             "title": "Api Key",
             "type": "string"
           },
           "base_url": {
-            "default": "",
-            "description": "Optional custom base URL or instance domain.",
+            "default": "https://app.360learning.com/api/v1",
+            "description": "360Learning API base URL.",
             "title": "Base Url",
             "type": "string"
           }
@@ -49,31 +49,38 @@
       },
       "return_schema": {
         "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
           "label": {
-            "default": "",
-            "description": "Friendly connection label, e.g. Acme 360Learning.",
             "title": "Label",
             "type": "string"
           },
-          "api_key": {
-            "description": "Marketing API Key or Bearer Token.",
-            "title": "Api Key",
+          "masked_key": {
+            "title": "Masked Key",
             "type": "string"
           },
           "base_url": {
-            "default": "",
-            "description": "Optional custom base URL or instance domain.",
             "title": "Base Url",
             "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
           }
         },
         "required": [
-          "api_key"
+          "id",
+          "label",
+          "masked_key",
+          "base_url",
+          "is_active"
         ],
-        "title": "ConnectParams",
+        "title": "ConnectionRecord",
         "type": "object"
       },
-      "event": "360learning-connector.connect_threesixty_learning",
+      "event": "360learning-connector.connect_360learning_connector",
       "background": false,
       "long_running": false,
       "scopes": [],
@@ -81,33 +88,85 @@
     },
     {
       "name": "list_connections",
-      "description": "List connected 360Learning accounts.",
+      "description": "List configured 360Learning connections.",
       "action_type": "read",
       "chain_callable": true,
-      "effects": [],
+      "effects": [
+        "read:connections"
+      ],
       "id_projection": "",
       "params_schema": {
-        "description": "Empty parameter model.",
+        "description": "Empty parameters model.",
         "properties": {},
         "title": "NoParams",
         "type": "object"
       },
       "return_schema": {
-        "description": "Empty parameter model.",
-        "properties": {},
-        "title": "NoParams",
+        "$defs": {
+          "ConnectionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "title": "Label",
+                "type": "string"
+              },
+              "masked_key": {
+                "title": "Masked Key",
+                "type": "string"
+              },
+              "base_url": {
+                "title": "Base Url",
+                "type": "string"
+              },
+              "is_active": {
+                "title": "Is Active",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "masked_key",
+              "base_url",
+              "is_active"
+            ],
+            "title": "ConnectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ConnectionRecord"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connections",
+          "total"
+        ],
+        "title": "ConnectionList",
         "type": "object"
       },
-      "event": "",
+      "event": "360learning-connector.list_connections",
       "background": false,
       "long_running": false,
       "scopes": [],
       "owner_chat_tool": "tool_360learning-connector_chat"
     },
     {
-      "name": "connect_threesixty_learning",
-      "description": "Connect 360Learning account via credentials.",
-      "action_type": "write",
+      "name": "disconnect_360learning_connector",
+      "description": "Disconnect 360Learning account and delete stored credentials.",
+      "action_type": "destructive",
       "chain_callable": true,
       "effects": [
         "delete:connection"
@@ -127,365 +186,8 @@
       },
       "return_schema": {
         "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier (empty uses active connection).",
-            "title": "Connection Id",
-            "type": "string"
-          }
-        },
-        "title": "ConnectionIdParams",
-        "type": "object"
-      },
-      "event": "360learning-connector.disconnect_threesixty_learning",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "list_subscribers",
-      "description": "List subscribers (Audience contact with subscription status and custom attributes).",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "limit": {
-            "default": 50,
-            "description": "Max records to return (1-100).",
-            "title": "Limit",
-            "type": "integer"
-          },
-          "cursor": {
-            "default": "",
-            "description": "Pagination cursor or page token.",
-            "title": "Cursor",
-            "type": "string"
-          }
-        },
-        "title": "ListSubscriberParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "$defs": {
-          "SubscriberRecord": {
-            "properties": {
-              "id": {
-                "title": "Id",
-                "type": "string"
-              },
-              "name": {
-                "title": "Name",
-                "type": "string"
-              },
-              "status": {
-                "default": "active",
-                "title": "Status",
-                "type": "string"
-              },
-              "raw": {
-                "additionalProperties": true,
-                "default": {},
-                "title": "Raw",
-                "type": "object"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "title": "SubscriberRecord",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/$defs/SubscriberRecord"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "SubscriberList",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "get_subscriber",
-      "description": "Read details of one subscriber.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "subscriber_id": {
-            "description": "Unique identifier of the subscriber.",
-            "title": "Subscriber Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "subscriber_id"
-        ],
-        "title": "GetSubscriberParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "SubscriberRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "create_subscriber",
-      "description": "Create a new subscriber.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
-            "type": "string"
-          },
-          "details": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Detailed attributes and payload.",
-            "title": "Details"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "CreateSubscriberParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "SubscriberRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "update_subscriber",
-      "description": "Update an existing subscriber.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "subscriber_id": {
-            "description": "Unique identifier of the subscriber.",
-            "title": "Subscriber Id",
-            "type": "string"
-          },
-          "fields": {
-            "additionalProperties": true,
-            "description": "Attributes to update.",
-            "title": "Fields",
-            "type": "object"
-          }
-        },
-        "required": [
-          "subscriber_id",
-          "fields"
-        ],
-        "title": "UpdateSubscriberParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "SubscriberRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "delete_subscriber",
-      "description": "Permanently delete a subscriber.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "subscriber_id": {
-            "description": "Unique identifier of the subscriber.",
-            "title": "Subscriber Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "subscriber_id"
-        ],
-        "title": "DeleteSubscriberParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "deleted": {
-            "title": "Deleted",
+          "success": {
+            "title": "Success",
             "type": "boolean"
           },
           "message": {
@@ -494,145 +196,157 @@
           }
         },
         "required": [
-          "id",
-          "deleted",
+          "success",
           "message"
         ],
         "title": "DeleteResult",
         "type": "object"
       },
-      "event": "",
+      "event": "360learning-connector.disconnect_360learning_connector",
       "background": false,
       "long_running": false,
       "scopes": [],
       "owner_chat_tool": "tool_360learning-connector_chat"
     },
     {
-      "name": "list_campaigns",
-      "description": "List campaigns (Email newsletter broadcast campaign).",
+      "name": "list_courses",
+      "description": "List courses in 360Learning.",
       "action_type": "read",
       "chain_callable": true,
-      "effects": [],
+      "effects": [
+        "read:courses"
+      ],
       "id_projection": "",
       "params_schema": {
         "properties": {
           "connection_id": {
             "default": "",
-            "description": "Connection identifier.",
+            "description": "Optional connection ID.",
             "title": "Connection Id",
             "type": "string"
           },
           "limit": {
-            "default": 50,
-            "description": "Max records to return (1-100).",
+            "default": 20,
+            "description": "Max records to return.",
+            "maximum": 100,
+            "minimum": 1,
             "title": "Limit",
             "type": "integer"
-          },
-          "cursor": {
-            "default": "",
-            "description": "Pagination cursor or page token.",
-            "title": "Cursor",
-            "type": "string"
           }
         },
-        "title": "ListCampaignParams",
+        "title": "ListCourseParams",
         "type": "object"
       },
       "return_schema": {
         "$defs": {
-          "CampaignRecord": {
+          "CourseRecord": {
             "properties": {
               "id": {
                 "title": "Id",
                 "type": "string"
               },
               "name": {
-                "title": "Name",
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Name"
               },
               "status": {
-                "default": "active",
-                "title": "Status",
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Status"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
               },
               "raw": {
                 "additionalProperties": true,
-                "default": {},
                 "title": "Raw",
                 "type": "object"
               }
             },
             "required": [
-              "id",
-              "name"
+              "id"
             ],
-            "title": "CampaignRecord",
+            "title": "CourseRecord",
             "type": "object"
           }
         },
         "properties": {
-          "items": {
+          "courses": {
             "items": {
-              "$ref": "#/$defs/CampaignRecord"
+              "$ref": "#/$defs/CourseRecord"
             },
-            "title": "Items",
+            "title": "Courses",
             "type": "array"
           },
           "total": {
             "title": "Total",
             "type": "integer"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Next Cursor"
           }
         },
         "required": [
-          "items",
+          "courses",
           "total"
         ],
-        "title": "CampaignList",
+        "title": "CourseList",
         "type": "object"
       },
-      "event": "",
+      "event": "360learning-connector.list_courses",
       "background": false,
       "long_running": false,
       "scopes": [],
       "owner_chat_tool": "tool_360learning-connector_chat"
     },
     {
-      "name": "get_campaign",
-      "description": "Read details of one campaign.",
+      "name": "get_course",
+      "description": "Get details of one Course in 360Learning.",
       "action_type": "read",
       "chain_callable": true,
-      "effects": [],
+      "effects": [
+        "read:course"
+      ],
       "id_projection": "",
       "params_schema": {
         "properties": {
           "connection_id": {
             "default": "",
-            "description": "Connection identifier.",
+            "description": "Optional connection ID.",
             "title": "Connection Id",
             "type": "string"
           },
-          "campaign_id": {
-            "description": "Unique identifier of the campaign.",
-            "title": "Campaign Id",
+          "course_id": {
+            "description": "360Learning Course ID.",
+            "title": "Course Id",
             "type": "string"
           }
         },
         "required": [
-          "campaign_id"
+          "course_id"
         ],
-        "title": "GetCampaignParams",
+        "title": "GetCourseParams",
         "type": "object"
       },
       "return_schema": {
@@ -642,311 +356,6 @@
             "type": "string"
           },
           "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "CampaignRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "create_campaign",
-      "description": "Create a new campaign.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
-            "type": "string"
-          },
-          "details": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Detailed attributes and payload.",
-            "title": "Details"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "CreateCampaignParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "CampaignRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "update_campaign",
-      "description": "Update an existing campaign.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "campaign_id": {
-            "description": "Unique identifier of the campaign.",
-            "title": "Campaign Id",
-            "type": "string"
-          },
-          "fields": {
-            "additionalProperties": true,
-            "description": "Attributes to update.",
-            "title": "Fields",
-            "type": "object"
-          }
-        },
-        "required": [
-          "campaign_id",
-          "fields"
-        ],
-        "title": "UpdateCampaignParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "CampaignRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "delete_campaign",
-      "description": "Permanently delete a campaign.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "campaign_id": {
-            "description": "Unique identifier of the campaign.",
-            "title": "Campaign Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "campaign_id"
-        ],
-        "title": "DeleteCampaignParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "deleted": {
-            "title": "Deleted",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "deleted",
-          "message"
-        ],
-        "title": "DeleteResult",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "list_lists",
-      "description": "List lists (Static audience mailing list container).",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "limit": {
-            "default": 50,
-            "description": "Max records to return (1-100).",
-            "title": "Limit",
-            "type": "integer"
-          },
-          "cursor": {
-            "default": "",
-            "description": "Pagination cursor or page token.",
-            "title": "Cursor",
-            "type": "string"
-          }
-        },
-        "title": "ListListParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "$defs": {
-          "ListRecord": {
-            "properties": {
-              "id": {
-                "title": "Id",
-                "type": "string"
-              },
-              "name": {
-                "title": "Name",
-                "type": "string"
-              },
-              "status": {
-                "default": "active",
-                "title": "Status",
-                "type": "string"
-              },
-              "raw": {
-                "additionalProperties": true,
-                "default": {},
-                "title": "Raw",
-                "type": "object"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "title": "ListRecord",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/$defs/ListRecord"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          },
-          "next_cursor": {
             "anyOf": [
               {
                 "type": "string"
@@ -956,361 +365,9 @@
               }
             ],
             "default": null,
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "ListList",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "get_list",
-      "description": "Read details of one list.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "list_id": {
-            "description": "Unique identifier of the list.",
-            "title": "List Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "list_id"
-        ],
-        "title": "GetListParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
+            "title": "Name"
           },
           "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "ListRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "create_list",
-      "description": "Create a new contact subscriber list in the email service.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
-            "type": "string"
-          },
-          "details": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Detailed attributes and payload.",
-            "title": "Details"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "CreateListParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "ListRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "update_list",
-      "description": "Update an existing list.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "list_id": {
-            "description": "Unique identifier of the list.",
-            "title": "List Id",
-            "type": "string"
-          },
-          "fields": {
-            "additionalProperties": true,
-            "description": "Attributes to update.",
-            "title": "Fields",
-            "type": "object"
-          }
-        },
-        "required": [
-          "list_id",
-          "fields"
-        ],
-        "title": "UpdateListParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "ListRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "delete_list",
-      "description": "Permanently delete a list.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "list_id": {
-            "description": "Unique identifier of the list.",
-            "title": "List Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "list_id"
-        ],
-        "title": "DeleteListParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "deleted": {
-            "title": "Deleted",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "deleted",
-          "message"
-        ],
-        "title": "DeleteResult",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "list_segments",
-      "description": "List segments (Dynamic condition-based audience segment).",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "limit": {
-            "default": 50,
-            "description": "Max records to return (1-100).",
-            "title": "Limit",
-            "type": "integer"
-          },
-          "cursor": {
-            "default": "",
-            "description": "Pagination cursor or page token.",
-            "title": "Cursor",
-            "type": "string"
-          }
-        },
-        "title": "ListSegmentParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "$defs": {
-          "SegmentRecord": {
-            "properties": {
-              "id": {
-                "title": "Id",
-                "type": "string"
-              },
-              "name": {
-                "title": "Name",
-                "type": "string"
-              },
-              "status": {
-                "default": "active",
-                "title": "Status",
-                "type": "string"
-              },
-              "raw": {
-                "additionalProperties": true,
-                "default": {},
-                "title": "Raw",
-                "type": "object"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "title": "SegmentRecord",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/$defs/SegmentRecord"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          },
-          "next_cursor": {
             "anyOf": [
               {
                 "type": "string"
@@ -1320,361 +377,9 @@
               }
             ],
             "default": null,
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "SegmentList",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "get_segment",
-      "description": "Read details of one segment.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
+            "title": "Status"
           },
-          "segment_id": {
-            "description": "Unique identifier of the segment.",
-            "title": "Segment Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "segment_id"
-        ],
-        "title": "GetSegmentParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "SegmentRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "create_segment",
-      "description": "Create a new segment.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
-            "type": "string"
-          },
-          "details": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Detailed attributes and payload.",
-            "title": "Details"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "CreateSegmentParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "SegmentRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "update_segment",
-      "description": "Update an existing segment.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "segment_id": {
-            "description": "Unique identifier of the segment.",
-            "title": "Segment Id",
-            "type": "string"
-          },
-          "fields": {
-            "additionalProperties": true,
-            "description": "Attributes to update.",
-            "title": "Fields",
-            "type": "object"
-          }
-        },
-        "required": [
-          "segment_id",
-          "fields"
-        ],
-        "title": "UpdateSegmentParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "SegmentRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "delete_segment",
-      "description": "Permanently delete a segment.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "segment_id": {
-            "description": "Unique identifier of the segment.",
-            "title": "Segment Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "segment_id"
-        ],
-        "title": "DeleteSegmentParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "deleted": {
-            "title": "Deleted",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "deleted",
-          "message"
-        ],
-        "title": "DeleteResult",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "list_templates",
-      "description": "List templates (Reusable email layout HTML template).",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "limit": {
-            "default": 50,
-            "description": "Max records to return (1-100).",
-            "title": "Limit",
-            "type": "integer"
-          },
-          "cursor": {
-            "default": "",
-            "description": "Pagination cursor or page token.",
-            "title": "Cursor",
-            "type": "string"
-          }
-        },
-        "title": "ListTemplateParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "$defs": {
-          "TemplateRecord": {
-            "properties": {
-              "id": {
-                "title": "Id",
-                "type": "string"
-              },
-              "name": {
-                "title": "Name",
-                "type": "string"
-              },
-              "status": {
-                "default": "active",
-                "title": "Status",
-                "type": "string"
-              },
-              "raw": {
-                "additionalProperties": true,
-                "default": {},
-                "title": "Raw",
-                "type": "object"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "title": "TemplateRecord",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/$defs/TemplateRecord"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          },
-          "next_cursor": {
+          "created_at": {
             "anyOf": [
               {
                 "type": "string"
@@ -1684,655 +389,34 @@
               }
             ],
             "default": null,
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "TemplateList",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "get_template",
-      "description": "Read details of one template.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "template_id": {
-            "description": "Unique identifier of the template.",
-            "title": "Template Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "template_id"
-        ],
-        "title": "GetTemplateParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
+            "title": "Created At"
           },
           "raw": {
             "additionalProperties": true,
-            "default": {},
             "title": "Raw",
             "type": "object"
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
-        "title": "TemplateRecord",
+        "title": "CourseRecord",
         "type": "object"
       },
-      "event": "",
+      "event": "360learning-connector.get_course",
       "background": false,
       "long_running": false,
       "scopes": [],
       "owner_chat_tool": "tool_360learning-connector_chat"
     },
     {
-      "name": "create_template",
-      "description": "Create a new template.",
+      "name": "audit_course_health",
+      "description": "Audit health of 360Learning courses and connectivity.",
       "action_type": "read",
       "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
-            "type": "string"
-          },
-          "details": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Detailed attributes and payload.",
-            "title": "Details"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "CreateTemplateParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "TemplateRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "update_template",
-      "description": "Update an existing template.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "template_id": {
-            "description": "Unique identifier of the template.",
-            "title": "Template Id",
-            "type": "string"
-          },
-          "fields": {
-            "additionalProperties": true,
-            "description": "Attributes to update.",
-            "title": "Fields",
-            "type": "object"
-          }
-        },
-        "required": [
-          "template_id",
-          "fields"
-        ],
-        "title": "UpdateTemplateParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "TemplateRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "delete_template",
-      "description": "Permanently delete a template.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "template_id": {
-            "description": "Unique identifier of the template.",
-            "title": "Template Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "template_id"
-        ],
-        "title": "DeleteTemplateParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "deleted": {
-            "title": "Deleted",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "deleted",
-          "message"
-        ],
-        "title": "DeleteResult",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "list_automations",
-      "description": "List automations (Multi-step nurture workflow sequence).",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "limit": {
-            "default": 50,
-            "description": "Max records to return (1-100).",
-            "title": "Limit",
-            "type": "integer"
-          },
-          "cursor": {
-            "default": "",
-            "description": "Pagination cursor or page token.",
-            "title": "Cursor",
-            "type": "string"
-          }
-        },
-        "title": "ListAutomationParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "$defs": {
-          "AutomationRecord": {
-            "properties": {
-              "id": {
-                "title": "Id",
-                "type": "string"
-              },
-              "name": {
-                "title": "Name",
-                "type": "string"
-              },
-              "status": {
-                "default": "active",
-                "title": "Status",
-                "type": "string"
-              },
-              "raw": {
-                "additionalProperties": true,
-                "default": {},
-                "title": "Raw",
-                "type": "object"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "title": "AutomationRecord",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/$defs/AutomationRecord"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "AutomationList",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "get_automation",
-      "description": "Read details of one automation.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "automation_id": {
-            "description": "Unique identifier of the automation.",
-            "title": "Automation Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "automation_id"
-        ],
-        "title": "GetAutomationParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "AutomationRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "create_automation",
-      "description": "Create a new automation.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
-            "type": "string"
-          },
-          "details": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Detailed attributes and payload.",
-            "title": "Details"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "CreateAutomationParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "AutomationRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "update_automation",
-      "description": "Update an existing automation.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "automation_id": {
-            "description": "Unique identifier of the automation.",
-            "title": "Automation Id",
-            "type": "string"
-          },
-          "fields": {
-            "additionalProperties": true,
-            "description": "Attributes to update.",
-            "title": "Fields",
-            "type": "object"
-          }
-        },
-        "required": [
-          "automation_id",
-          "fields"
-        ],
-        "title": "UpdateAutomationParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
-          },
-          "raw": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Raw",
-            "type": "object"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "AutomationRecord",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "delete_automation",
-      "description": "Permanently delete a automation.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier.",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "automation_id": {
-            "description": "Unique identifier of the automation.",
-            "title": "Automation Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "automation_id"
-        ],
-        "title": "DeleteAutomationParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "deleted": {
-            "title": "Deleted",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "deleted",
-          "message"
-        ],
-        "title": "DeleteResult",
-        "type": "object"
-      },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "audit_audience_health",
-      "description": "Value-add audit: Audit bounce rates, spam complaints and list engagement metrics.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
+      "effects": [
+        "read:audit"
+      ],
       "id_projection": "",
       "params_schema": {
         "properties": {
@@ -2348,78 +432,33 @@
       },
       "return_schema": {
         "properties": {
+          "healthy": {
+            "title": "Healthy",
+            "type": "boolean"
+          },
+          "total_courses": {
+            "title": "Total Courses",
+            "type": "integer"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
           "summary": {
             "title": "Summary",
             "type": "string"
-          },
-          "metrics": {
-            "additionalProperties": true,
-            "title": "Metrics",
-            "type": "object"
-          },
-          "timestamp": {
-            "title": "Timestamp",
-            "type": "string"
           }
         },
         "required": [
-          "summary",
-          "metrics",
-          "timestamp"
+          "healthy",
+          "total_courses",
+          "summary"
         ],
-        "title": "AuditAudienceHealthResult",
+        "title": "AuditHealthReport",
         "type": "object"
       },
-      "event": "",
-      "background": false,
-      "long_running": false,
-      "scopes": [],
-      "owner_chat_tool": "tool_360learning-connector_chat"
-    },
-    {
-      "name": "get_campaign_analytics",
-      "description": "Value-add audit: Aggregated open rates, click rates and deliverability snapshot.",
-      "action_type": "read",
-      "chain_callable": true,
-      "effects": [],
-      "id_projection": "",
-      "params_schema": {
-        "properties": {
-          "connection_id": {
-            "default": "",
-            "description": "Connection identifier (empty uses active connection).",
-            "title": "Connection Id",
-            "type": "string"
-          }
-        },
-        "title": "ConnectionIdParams",
-        "type": "object"
-      },
-      "return_schema": {
-        "properties": {
-          "summary": {
-            "title": "Summary",
-            "type": "string"
-          },
-          "metrics": {
-            "additionalProperties": true,
-            "title": "Metrics",
-            "type": "object"
-          },
-          "timestamp": {
-            "title": "Timestamp",
-            "type": "string"
-          }
-        },
-        "required": [
-          "summary",
-          "metrics",
-          "timestamp"
-        ],
-        "title": "GetCampaignAnalyticsResult",
-        "type": "object"
-      },
-      "event": "",
+      "event": "360learning-connector.audit_course_health",
       "background": false,
       "long_running": false,
       "scopes": [],
@@ -2435,6 +474,16 @@
       "interval_sec": 60
     }
   },
+  "secrets": [
+    {
+      "name": "threesixty_learning_connections",
+      "description": "Stored encrypted connections and credentials for 360learning-connector",
+      "required": false,
+      "write_mode": "user",
+      "max_bytes": 4096,
+      "scope": "user"
+    }
+  ],
   "panels": [
     {
       "panel_id": "threesixty_learning_sidebar",
@@ -2443,16 +492,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
-    },
-    {
-      "panel_id": "__threesixty_learning_settings",
-      "slot": "center",
-      "title": "",
-      "tree": {},
-      "icon": "",
-      "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
   ],
   "pricing": {
@@ -2503,12 +545,5 @@
       "get_campaign_analytics": 8
     },
     "notes": "Canonical pricing aligned with PRICING_POLICY.md (standard scale 0/8/16/20/40/60)."
-  },
-  "secrets": [
-    {
-      "name": "360learning_connector_connections",
-      "description": "Stored encrypted connections and credentials for 360learning-connector",
-      "required": false
-    }
-  ]
+  }
 }
